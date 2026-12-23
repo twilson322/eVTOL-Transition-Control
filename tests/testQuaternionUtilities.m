@@ -8,7 +8,8 @@ for trial = 1:200
     quaternion = evtol.math.eulerToQuaternion(roll, pitch, yaw);
     assert(abs(norm(quaternion) - 1) < 1e-12);
     [rollBack, pitchBack, yawBack] = evtol.math.quaternionToEuler(quaternion);
-    assert(norm(wrapAngle([roll, pitch, yaw] - [rollBack, pitchBack, yawBack])) < 1e-9, 'Euler round trip failed');
+    assert(norm(wrapAngle([roll, pitch, yaw] - [rollBack, pitchBack, yawBack])) < 1e-9, ...
+        'Euler round trip failed');
 
     rotation = evtol.math.quaternionToRotationMatrix(quaternion);
     assert(norm(rotation' * rotation - eye(3)) < 1e-12 && abs(det(rotation) - 1) < 1e-12);
@@ -16,7 +17,8 @@ for trial = 1:200
     assert(norm(rotation - expected) < 1e-12, 'quaternion does not match the ZYX Euler rotation');
 
     vector = randn(3, 1);
-    rotatedByProduct = evtol.math.quaternionMultiply(evtol.math.quaternionMultiply(quaternion, [0; vector]), evtol.math.quaternionConjugate(quaternion));
+    rotatedByProduct = evtol.math.quaternionMultiply(evtol.math.quaternionMultiply(quaternion, [0;
+        vector]), evtol.math.quaternionConjugate(quaternion));
     assert(norm(rotatedByProduct(2:4) - rotation * vector) < 1e-12);
 end
 end

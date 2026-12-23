@@ -6,8 +6,10 @@ function result = simulateMission(plant, controllerModel, options)
 if nargin < 3
     options = struct();
 end
-if isfield(options, 'duration_s'); duration = options.duration_s; else; duration = controllerModel.derived.duration_s; end
-if isfield(options, 'referenceFunction'); referenceFunction = options.referenceFunction; else; referenceFunction = @evtol.guidance.missionReference; end
+if isfield(options, 'duration_s'); duration = options.duration_s; else; ...
+    duration = controllerModel.derived.duration_s; end
+if isfield(options, 'referenceFunction'); referenceFunction = options.referenceFunction; else; ...
+    referenceFunction = @evtol.guidance.missionReference; end
 
 rng(plant.sensors.randomSeed);
 stepSize = controllerModel.derived.innerLoopStep_s;
@@ -29,8 +31,10 @@ windNed = plant.environment.meanWindNed_mps;
 
 [~, specificForce] = evtol.model.stateDerivative(state, appliedCommand, windNed, plant);
 measurement = evtol.model.sampleSensors(state, specificForce, windNed, [], 0, plant);
-initialThrust = evtol.model.rotorThrust(measurement.rotorSpeed_radps, zeros(1, rotorCount), controllerModel);
-controller = evtol.control.initializeController(measurement, [initialThrust, measurement.surface_rad], controllerModel);
+initialThrust = evtol.model.rotorThrust(measurement.rotorSpeed_radps, zeros(1, rotorCount), ...
+    controllerModel);
+controller = evtol.control.initializeController(measurement, ...
+    [initialThrust, measurement.surface_rad], controllerModel);
 
 decimation = plant.simulation.logDecimation;
 logCount = floor((stepCount - 1) / decimation) + 1;
@@ -50,21 +54,26 @@ for step = 0:stepCount - 1
     windNed = plant.environment.meanWindNed_mps + gustNed;
 
     [~, specificForce, extra] = evtol.model.stateDerivative(state, appliedCommand, windNed, plant);
-    measurement = evtol.model.sampleSensors(state, specificForce, windNed, measurement, step, plant);
+    measurement = evtol.model.sampleSensors(state, specificForce, windNed, measurement, step, ...
+        plant);
     reference = referenceFunction(time, controllerModel);
-    [controller, appliedCommand, telemetry] = evtol.control.controllerStep(controller, measurement, reference, controllerModel, time);
+    [controller, appliedCommand, telemetry] = evtol.control.controllerStep(controller, ...
+        measurement, reference, controllerModel, time);
 
     if mod(step, decimation) == 0
         logRow = logRow + 1;
-        log = recordLogRow(log, logRow, time, state, extra, controller.activeReference, controller, appliedCommand, telemetry, index);
+        log = recordLogRow(log, logRow, time, state, extra, controller.activeReference, ...
+            controller, appliedCommand, telemetry, index);
     end
 
     for substep = 1:substeps
-        state = evtol.model.rungeKutta4Step(state, appliedCommand, windNed, plant, stepSize / substeps);
+        state = evtol.model.rungeKutta4Step(state, appliedCommand, windNed, plant, ...
+            stepSize / substeps);
     end
 
     [roll, pitch] = evtol.math.quaternionToEuler(state(index.quaternion));
-    if state(index.position(3)) > 0 || abs(roll) > pi/2 || abs(pitch) > pi/2 || any(~isfinite(state))
+    if state(index.position(3)) > 0 || abs(roll) > pi/2 || abs(pitch) > pi/2 || ...
+        any(~isfinite(state))
         crashed = true;
         break
     end
@@ -105,13 +114,15 @@ log.abortActive = false(rowCount, 1);
 log.allocationConverged = true(rowCount, 1);
 end
 
-function log = recordLogRow(log, row, time, state, extra, reference, controller, appliedCommand, telemetry, index)
+function log = recordLogRow(log, row, time, state, extra, reference, controller, appliedCommand, ...
+    telemetry, index)
 log.time_s(row) = time;
 log.positionNed_m(row, :) = state(index.position)';
 log.velocityNed_mps(row, :) = state(index.velocity)';
 [roll, pitch, yaw] = evtol.math.quaternionToEuler(state(index.quaternion));
 log.euler_rad(row, :) = [roll, pitch, yaw];
-[rollReference, pitchReference, yawReference] = evtol.math.quaternionToEuler(controller.quaternionReference);
+[rollReference, pitchReference, yawReference] = ...
+    evtol.math.quaternionToEuler(controller.quaternionReference);
 log.eulerReference_rad(row, :) = [rollReference, pitchReference, yawReference];
 log.bodyRate_radps(row, :) = state(index.bodyRate)';
 log.rateCommand_radps(row, :) = telemetry.rateCommand_radps';
@@ -136,7 +147,7 @@ end
 
 function log = trimLog(log, rowCount)
 fields = fieldnames(log);
-for k = 1:numel(fields)
-    log.(fields{k}) = log.(fields{k})(1:rowCount, :);
+for fieldIndex = 1:numel(fields)
+    log.(fields{fieldIndex}) = log.(fields{fieldIndex})(1:rowCount, :);
 end
 end

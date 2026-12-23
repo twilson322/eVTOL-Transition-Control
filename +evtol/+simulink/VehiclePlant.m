@@ -21,16 +21,16 @@ classdef VehiclePlant < matlab.System
 
     methods (Access = protected)
         function resetImpl(obj)
-            p = obj.Parameters;
-            rng(p.sensors.randomSeed);
-            p.activeFailure.rotorStopped = false(1, p.derived.rotorCount);
-            p.activeFailure.rotorStuck = false(1, p.derived.rotorCount);
-            obj.PlantParameters = p;
+            Parameters = obj.Parameters;
+            rng(Parameters.sensors.randomSeed);
+            Parameters.activeFailure.rotorStopped = false(1, Parameters.derived.rotorCount);
+            Parameters.activeFailure.rotorStuck = false(1, Parameters.derived.rotorCount);
+            obj.PlantParameters = Parameters;
             obj.FailureApplied = false;
             obj.StepIndex = 0;
 
-            index = p.derived.stateIndex;
-            obj.State = evtol.sim.initialHoverState(p);
+            index = Parameters.derived.stateIndex;
+            obj.State = evtol.sim.initialHoverState(Parameters);
             obj.AppliedCommand = struct('rotorSpeed_radps', obj.State(index.rotorSpeed)', ...
                 'surface_rad', obj.State(index.surface)', 'tilt_rad', obj.State(index.tilt));
             obj.GustNed = zeros(3, 1);
@@ -40,18 +40,20 @@ classdef VehiclePlant < matlab.System
 
         function [state, specificForceBody, windNed] = outputImpl(obj, ~, ~, ~)
             state = obj.State;
-            [~, specificForceBody] = evtol.model.stateDerivative(obj.State, obj.AppliedCommand, obj.WindNed, obj.PlantParameters);
+            [~, specificForceBody] = evtol.model.stateDerivative(obj.State, obj.AppliedCommand, ...
+                obj.WindNed, obj.PlantParameters);
             windNed = obj.WindNed;
         end
 
         function updateImpl(obj, rotorSpeedCommand, surfaceCommand, tiltCommand)
-            p = obj.PlantParameters;
+            PlantParameters = obj.PlantParameters;
             obj.AppliedCommand = struct('rotorSpeed_radps', rotorSpeedCommand(:)', ...
                 'surface_rad', surfaceCommand(:)', 'tilt_rad', tiltCommand);
-            substeps = p.simulation.plantSubsteps;
+            substeps = PlantParameters.simulation.plantSubsteps;
             for substep = 1:substeps
-                obj.State = evtol.model.rungeKutta4Step(obj.State, obj.AppliedCommand, obj.WindNed, p, ...
-                    p.derived.innerLoopStep_s / substeps);
+                obj.State = evtol.model.rungeKutta4Step(obj.State, obj.AppliedCommand, ...
+                    obj.WindNed, PlantParameters, ...
+                    PlantParameters.derived.innerLoopStep_s / substeps);
             end
             obj.StepIndex = obj.StepIndex + 1;
             obj.applyFailureIfDue();
@@ -63,7 +65,8 @@ classdef VehiclePlant < matlab.System
         end
 
         function sampleTime = getSampleTimeImpl(obj)
-            sampleTime = createSampleTime(obj, 'Type', 'Discrete', 'SampleTime', obj.Parameters.derived.innerLoopStep_s);
+            sampleTime = createSampleTime(obj, 'Type', 'Discrete', 'SampleTime', ...
+                obj.Parameters.derived.innerLoopStep_s);
         end
 
         function [stateSize, forceSize, windSize] = getOutputSizeImpl(obj)
@@ -87,21 +90,23 @@ classdef VehiclePlant < matlab.System
 
     methods (Access = private)
         function applyFailureIfDue(obj)
-            p = obj.PlantParameters;
-            time = obj.StepIndex * p.derived.innerLoopStep_s;
-            if ~obj.FailureApplied && p.failure.rotorIndex > 0 && time >= p.failure.onsetTime_s
-                obj.PlantParameters = evtol.sim.applyFailure(p);
+            PlantParameters = obj.PlantParameters;
+            time = obj.StepIndex * PlantParameters.derived.innerLoopStep_s;
+            if ~obj.FailureApplied && PlantParameters.failure.rotorIndex > 0 && ...
+                time >= PlantParameters.failure.onsetTime_s
+                obj.PlantParameters = evtol.sim.applyFailure(PlantParameters);
                 obj.FailureApplied = true;
             end
         end
 
         function advanceTurbulence(obj)
-            p = obj.PlantParameters;
-            index = p.derived.stateIndex;
-            previousWind = p.environment.meanWindNed_mps + obj.GustNed;
+            PlantParameters = obj.PlantParameters;
+            index = PlantParameters.derived.stateIndex;
+            previousWind = PlantParameters.environment.meanWindNed_mps + obj.GustNed;
             airspeed = norm(obj.State(index.velocity) - previousWind);
-            obj.GustNed = evtol.model.updateTurbulence(obj.GustNed, airspeed, p.derived.innerLoopStep_s, p);
-            obj.WindNed = p.environment.meanWindNed_mps + obj.GustNed;
+            obj.GustNed = evtol.model.updateTurbulence(obj.GustNed, airspeed, ...
+                PlantParameters.derived.innerLoopStep_s, PlantParameters);
+            obj.WindNed = PlantParameters.environment.meanWindNed_mps + obj.GustNed;
         end
     end
 

@@ -3,6 +3,7 @@
 Run from the repository root after the studies:  python3 tools/export_web_data.py <site data folder>
 Every number on the site comes from these files; nothing is typed in by hand.
 """
+
 import json
 import math
 import sys
@@ -22,8 +23,11 @@ def load(name):
 def rounded(values, digits=3):
     array = np.asarray(values, dtype=float)
     array = np.where(np.isfinite(array), np.round(array, digits), np.nan)
-    return [None if math.isnan(v) else float(v) for v in array.ravel()] if array.ndim <= 1 else \
-        [[None if math.isnan(v) else float(v) for v in row] for row in array]
+    return (
+        [None if math.isnan(v) else float(v) for v in array.ravel()]
+        if array.ndim <= 1
+        else [[None if math.isnan(v) else float(v) for v in row] for row in array]
+    )
 
 
 def finite_or_none(value):
@@ -88,13 +92,19 @@ def failure_map():
 
 def robustness():
     data = load("study_robustness.mat")
-    return {"variants": [str(v) for v in data["variants"]], "controllers": [str(c) for c in data["controllers"]],
-            "summary": rounded(np.atleast_2d(data["summary"]), 3)}
+    return {
+        "variants": [str(v) for v in data["variants"]],
+        "controllers": [str(c) for c in data["controllers"]],
+        "summary": rounded(np.atleast_2d(data["summary"]), 3),
+    }
 
 
 def rate_sweep():
     data = load("study_rateSweep.mat")
-    return {"rates": rounded(np.atleast_2d(data["rows"]), 3), "delays": rounded(np.atleast_2d(data["delayRows"]), 3)}
+    return {
+        "rates": rounded(np.atleast_2d(data["rows"]), 3),
+        "delays": rounded(np.atleast_2d(data["delayRows"]), 3),
+    }
 
 
 def unwrap_degrees(phases):
@@ -105,9 +115,13 @@ def unwrap_degrees(phases):
 
 def bandwidth():
     data = load("study_bandwidth.mat")
-    return {"frequencies": rounded(data["frequencies"], 4), "gains": rounded(data["gains"], 4),
-            "phases": rounded(unwrap_degrees(data["phases"]), 2), "bandwidth": float(data["bandwidth"]),
-            "phaseDelay": float(data["phaseDelay"])}
+    return {
+        "frequencies": rounded(data["frequencies"], 4),
+        "gains": rounded(data["gains"], 4),
+        "phases": rounded(unwrap_degrees(data["phases"]), 2),
+        "bandwidth": float(data["bandwidth"]),
+        "phaseDelay": float(data["phaseDelay"]),
+    }
 
 
 def monte_carlo():
@@ -115,21 +129,27 @@ def monte_carlo():
     for path in sorted((RESULTS / "monteCarlo").glob("case_*.mat")):
         outcome = sio.loadmat(path, squeeze_me=True, struct_as_record=False)["outcome"]
         info = outcome.caseInfo
-        cases.append({
-            "case": int(path.stem.split("_")[1]),
-            "rotor": int(info.failedRotor),
-            "airspeed": round(float(outcome.airspeedAtFailure_mps), 2),
-            "altitudeLoss": round(float(outcome.altitudeLoss_m), 3),
-            "attitudeExcursion": round(float(outcome.attitudeExcursion_deg), 2),
-            "latency": round(float(outcome.detectionLatency_s), 3),
-            "crashed": bool(outcome.crashed),
-            "success": bool(outcome.success),
-            "mass": round(float(info.massScale), 3),
-            "turbulence": round(float(info.turbulenceIntensity_mps), 2),
-        })
+        cases.append(
+            {
+                "case": int(path.stem.split("_")[1]),
+                "rotor": int(info.failedRotor),
+                "airspeed": round(float(outcome.airspeedAtFailure_mps), 2),
+                "altitudeLoss": round(float(outcome.altitudeLoss_m), 3),
+                "attitudeExcursion": round(float(outcome.attitudeExcursion_deg), 2),
+                "latency": round(float(outcome.detectionLatency_s), 3),
+                "crashed": bool(outcome.crashed),
+                "success": bool(outcome.success),
+                "mass": round(float(info.massScale), 3),
+                "turbulence": round(float(info.turbulenceIntensity_mps), 2),
+            }
+        )
     successes = sum(c["success"] for c in cases)
-    return {"cases": cases, "count": len(cases), "successes": successes,
-            "wilson95": wilson_interval(successes, len(cases))}
+    return {
+        "cases": cases,
+        "count": len(cases),
+        "successes": successes,
+        "wilson95": wilson_interval(successes, len(cases)),
+    }
 
 
 def wilson_interval(successes, trials, z=1.96):
@@ -164,19 +184,33 @@ def main(output_folder):
             "maxThrust": float(geometry.maximumThrust_N),
         },
         "scenarios": {
-            "nominal": replay_from_log(nominal.log, "Normal Flight",
-                                       "Starts in a hover, speeds up to 26 m/s while the rotors tilt forward, cruises on the wing, then slows back to a hover."),
-            "tiltFailure": replay_from_log(example_failure.log, "Tilting Rotor Fails at 10 m/s",
-                                           "Rotor 5 stops partway through the transition. The software detects it and the aircraft slows to a hover.",
-                                           {"rotor": 5, "onset": float(example_failure.failureOnset_s)}),
-            "hoverFailure": replay_from_log(showcase["hoverFailure"].log, "Lift Rotor Fails in Hover",
-                                            "The front-left lift rotor stops during a hover. The aircraft lets its nose turn and holds its position.",
-                                            {"rotor": 1, "onset": float(showcase["hoverFailure"].failureOnset_s)}),
+            "nominal": replay_from_log(
+                nominal.log,
+                "Normal Flight",
+                "Starts in a hover, speeds up to 26 m/s while the rotors tilt forward, cruises "
+                "on the wing, then slows back to a hover.",
+            ),
+            "tiltFailure": replay_from_log(
+                example_failure.log,
+                "Tilting Rotor Fails at 10 m/s",
+                "Rotor 5 stops partway through the transition. The software detects it and the "
+                "aircraft slows to a hover.",
+                {"rotor": 5, "onset": float(example_failure.failureOnset_s)},
+            ),
+            "hoverFailure": replay_from_log(
+                showcase["hoverFailure"].log,
+                "Lift Rotor Fails in Hover",
+                "The front-left lift rotor stops during a hover. The aircraft lets its nose "
+                "turn and holds its position.",
+                {"rotor": 1, "onset": float(showcase["hoverFailure"].failureOnset_s)},
+            ),
         },
     }
     studies = {
-        "nominalMetrics": {name: (np.asarray(getattr(nominal.metrics, name)).tolist())
-                           for name in nominal.metrics._fieldnames},
+        "nominalMetrics": {
+            name: (np.asarray(getattr(nominal.metrics, name)).tolist())
+            for name in nominal.metrics._fieldnames
+        },
         "layout": layout_study(),
         "failureMap": failure_rows,
         "robustness": robustness(),
@@ -185,8 +219,12 @@ def main(output_folder):
         "monteCarlo": monte_carlo(),
         "corridor": showcase_corridor(showcase),
     }
-    (output / "evtol-replay.json").write_text(json.dumps(finite_or_none(replay), separators=(",", ":"), allow_nan=False))
-    (output / "evtol-studies.json").write_text(json.dumps(finite_or_none(studies), separators=(",", ":"), allow_nan=False))
+    (output / "evtol-replay.json").write_text(
+        json.dumps(finite_or_none(replay), separators=(",", ":"), allow_nan=False)
+    )
+    (output / "evtol-studies.json").write_text(
+        json.dumps(finite_or_none(studies), separators=(",", ":"), allow_nan=False)
+    )
     print(f"wrote {output / 'evtol-replay.json'} and {output / 'evtol-studies.json'}")
 
 
@@ -213,16 +251,34 @@ def update_registry(registry_path, slug, studies):
     chosen_row = layout["tiltingRotorX"].index(0.0)
     chosen_column = layout["cantDeg"].index(8.0)
     robustness = {(row[0], row[1]): row for row in studies["robustness"]["summary"]}
-    loaded = [row[5] for row in studies["failureMap"]["rows"] if row[5] is not None and row[5] <= 0.25]
+    loaded = [
+        row[5] for row in studies["failureMap"]["rows"] if row[5] is not None and row[5] <= 0.25
+    ]
     monte_carlo = studies["monteCarlo"]
     entry["stats"] = [
-        {"value": f"{layout['survivable'][chosen_row][chosen_column]} of 6", "label": "single-rotor failures that still allow a steady hover (2 of 6 before the layout change)"},
-        {"value": f"{monte_carlo['successes']} of {monte_carlo['count']}", "label": "randomized simulations that recovered from a rotor failure with under 10 m of height loss"},
-        {"value": f"{robustness[(2, 1)][3]:.2f}°", "label": f"steady pitch error with a mismatched aircraft model, compared with {robustness[(2, 2)][3]:.1f}° for a model-based NDI controller"},
-        {"value": f"{max(loaded):.2f} s", "label": "longest time to detect a rotor that stops while producing thrust"},
+        {
+            "value": f"{layout['survivable'][chosen_row][chosen_column]} of 6",
+            "label": "single-rotor failures that still allow a steady hover (2 of 6 before the layout change)",
+        },
+        {
+            "value": f"{monte_carlo['successes']} of {monte_carlo['count']}",
+            "label": "randomized simulations that recovered from a rotor failure with under 10 m of height loss",
+        },
+        {
+            "value": f"{robustness[(2, 1)][3]:.2f}°",
+            "label": f"steady pitch error with a mismatched aircraft model, compared with {robustness[(2, 2)][3]:.1f}° for a model-based NDI controller",
+        },
+        {
+            "value": f"{max(loaded):.2f} s",
+            "label": "longest time to detect a rotor that stops while producing thrust",
+        },
     ]
-    entry["summary"] = (f"A single flight controller for a six-rotor tiltrotor eVTOL that flies hover, transition and cruise, and recovered "
-                        f"from a rotor failure in {monte_carlo['successes']} of {monte_carlo['count']} randomized simulations.")
+    entry["summary"] = (
+        "A single flight controller for a six-rotor tiltrotor eVTOL that flies hover, "
+        "transition and cruise, and recovered "
+        f"from a rotor failure in {monte_carlo['successes']} of {monte_carlo['count']} "
+        "randomized simulations."
+    )
     Path(registry_path).write_text(json.dumps(registry, indent=2, ensure_ascii=False) + "\n")
     print(f"updated {slug} in {registry_path}")
 

@@ -1,11 +1,13 @@
-function corridor = computeTransitionCorridor(p)
-%COMPUTETRANSITIONCORRIDOR Trim feasibility over airspeed x tilt x pitch, and the minimum-power schedule.
-%   A (airspeed, tilt) cell is feasible when some pitch inside the pitch and angle-of-attack limits trims it.
-airspeeds = p.trim.airspeedGrid_mps;
-tilts = p.trim.tiltGrid_rad;
-pitches = p.trim.pitchGrid_rad;
-pitchAllowed = pitches >= p.control.pitchLimits_rad(1) & pitches <= p.control.pitchLimits_rad(2) ...
-    & pitches <= p.control.maximumAngleOfAttack_rad;
+function corridor = computeTransitionCorridor(parameters)
+%COMPUTETRANSITIONCORRIDOR Trim feasibility over airspeed x tilt x pitch, and the minimum-power
+%   schedule. A (airspeed, tilt) cell is feasible when some pitch inside the pitch and
+%   angle-of-attack limits trims it.
+airspeeds = parameters.trim.airspeedGrid_mps;
+tilts = parameters.trim.tiltGrid_rad;
+pitches = parameters.trim.pitchGrid_rad;
+pitchAllowed = pitches >= parameters.control.pitchLimits_rad(1) & ...
+    pitches <= parameters.control.pitchLimits_rad(2) ...
+    & pitches <= parameters.control.maximumAngleOfAttack_rad;
 
 feasible = false(numel(airspeeds), numel(tilts));
 bestPower = inf(numel(airspeeds), numel(tilts));
@@ -15,13 +17,16 @@ pitchRangeHigh = nan(numel(airspeeds), numel(tilts));
 for airspeedIndex = 1:numel(airspeeds)
     for tiltIndex = 1:numel(tilts)
         for pitchIndex = find(pitchAllowed)
-            trim = evtol.trim.solveTrim(airspeeds(airspeedIndex), pitches(pitchIndex), tilts(tiltIndex), p);
+            trim = evtol.trim.solveTrim(airspeeds(airspeedIndex), pitches(pitchIndex), ...
+                tilts(tiltIndex), parameters);
             if ~trim.isFeasible
                 continue
             end
             feasible(airspeedIndex, tiltIndex) = true;
-            pitchRangeLow(airspeedIndex, tiltIndex) = min(pitchRangeLow(airspeedIndex, tiltIndex), pitches(pitchIndex));
-            pitchRangeHigh(airspeedIndex, tiltIndex) = max(pitchRangeHigh(airspeedIndex, tiltIndex), pitches(pitchIndex));
+            pitchRangeLow(airspeedIndex, tiltIndex) = ...
+                min(pitchRangeLow(airspeedIndex, tiltIndex), pitches(pitchIndex));
+            pitchRangeHigh(airspeedIndex, tiltIndex) = ...
+                max(pitchRangeHigh(airspeedIndex, tiltIndex), pitches(pitchIndex));
             if trim.inducedPower_W < bestPower(airspeedIndex, tiltIndex)
                 bestPower(airspeedIndex, tiltIndex) = trim.inducedPower_W;
                 bestPitch(airspeedIndex, tiltIndex) = pitches(pitchIndex);

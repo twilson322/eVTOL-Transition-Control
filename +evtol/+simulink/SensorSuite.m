@@ -17,7 +17,8 @@ classdef SensorSuite < matlab.System
             obj.StepIndex = 0;
         end
 
-        function [gyro, specificForce, quaternion, positionNed, velocityNed, velocityAirBody, rotorSpeed, surface, tilt] = ...
+        function [gyro, specificForce, quaternion, positionNed, velocityNed, velocityAirBody, ...
+            rotorSpeed, surface, tilt] = ...
                 stepImpl(obj, state, specificForceBody, windNed)
             measurement = evtol.model.sampleSensors(state, specificForceBody, windNed, ...
                 obj.PreviousMeasurement, obj.StepIndex, obj.Parameters);
@@ -40,12 +41,14 @@ classdef SensorSuite < matlab.System
         end
 
         function sampleTime = getSampleTimeImpl(obj)
-            sampleTime = createSampleTime(obj, 'Type', 'Discrete', 'SampleTime', obj.Parameters.derived.innerLoopStep_s);
+            sampleTime = createSampleTime(obj, 'Type', 'Discrete', 'SampleTime', ...
+                obj.Parameters.derived.innerLoopStep_s);
         end
 
         function varargout = getOutputSizeImpl(obj)
             rotorCount = obj.Parameters.derived.rotorCount;
-            varargout = {[3, 1], [3, 1], [4, 1], [3, 1], [3, 1], [3, 1], [1, rotorCount], [1, 3], [1, 1]};
+            varargout = {[3, 1], [3, 1], [4, 1], [3, 1], [3, 1], [3, 1], [1, rotorCount], ...
+                [1, 3], [1, 1]};
         end
 
         function varargout = getOutputDataTypeImpl(~)

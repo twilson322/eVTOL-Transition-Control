@@ -1,12 +1,13 @@
-function p = applyFailure(p)
+function parameters = applyFailure(parameters)
 %APPLYFAILURE Switches the plant into the configured rotor failure mode.
-rotorIndex = p.failure.rotorIndex;
-switch p.failure.mode
+rotorIndex = parameters.failure.rotorIndex;
+switch parameters.failure.mode
     case 'stopped'
-        p.activeFailure.rotorStopped(rotorIndex) = true;
+        parameters.activeFailure.rotorStopped(rotorIndex) = true;
     case 'stuck'
-        p.activeFailure.rotorStuck(rotorIndex) = true;
+        parameters.activeFailure.rotorStuck(rotorIndex) = true;
     case 'partial'
-        p.rotors.thrustScale(rotorIndex) = p.rotors.thrustScale(rotorIndex) * p.failure.remainingEffectiveness;
+        parameters.rotors.thrustScale(rotorIndex) = parameters.rotors.thrustScale(rotorIndex) * ...
+            parameters.failure.remainingEffectiveness;
 end
 end

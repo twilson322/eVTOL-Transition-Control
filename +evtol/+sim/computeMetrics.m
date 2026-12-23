@@ -22,13 +22,16 @@ onset = plant.failure.onsetTime_s;
 if plant.failure.rotorIndex > 0 && isfinite(onset) && any(log.time_s >= onset)
     afterFailure = log.time_s >= onset;
     metrics.altitudeLossAfterFailure_m = max(0, -min(altitudeError(afterFailure)));
-    metrics.maximumAttitudeExcursionAfterFailure_rad = max(max(abs(log.euler_rad(afterFailure, 1:2) - log.eulerReference_rad(afterFailure, 1:2))));
+    metrics.maximumAttitudeExcursionAfterFailure_rad = ...
+        max(max(abs(log.euler_rad(afterFailure, 1:2) - log.eulerReference_rad(afterFailure, 1:2))));
 else
     metrics.altitudeLossAfterFailure_m = 0;
     metrics.maximumAttitudeExcursionAfterFailure_rad = 0;
 end
 finalSpeed = norm(log.velocityNed_mps(end, :));
-metrics.endedInStableHover = ~crashed && finalSpeed < 0.5 && metrics.finalPositionError_m < controllerModel.control.successFinalPositionError_m;
-metrics.completedMission = ~crashed && log.time_s(end) >= controllerModel.derived.duration_s - 2 * stepTime ...
+metrics.endedInStableHover = ~crashed && finalSpeed < 0.5 && ...
+    metrics.finalPositionError_m < controllerModel.control.successFinalPositionError_m;
+metrics.completedMission = ~crashed && log.time_s(end) >= controllerModel.derived.duration_s - ...
+    2 * stepTime ...
     && metrics.finalPositionError_m < controllerModel.control.successFinalPositionError_m;
 end

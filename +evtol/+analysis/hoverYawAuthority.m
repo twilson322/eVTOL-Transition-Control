@@ -1,19 +1,20 @@
-function maximumYawAcceleration = hoverYawAuthority(p, disabledRotors)
+function maximumYawAcceleration = hoverYawAuthority(parameters, disabledRotors)
 %HOVERYAWAUTHORITY Largest yaw angular acceleration (rad/s^2) the rotors can add in hover while
 %   holding vertical force and roll and pitch moments at trim. Found by bisection on the bounded
 %   least-squares allocation, so rotor thrust limits are respected exactly.
 if nargin < 2
-    disabledRotors = false(1, p.derived.rotorCount);
+    disabledRotors = false(1, parameters.derived.rotorCount);
 end
 maximumYawAcceleration = 0;
-hover = evtol.trim.solveTrim(0, 0, 0, p, disabledRotors);
+hover = evtol.trim.solveTrim(0, 0, 0, parameters, disabledRotors);
 if ~hover.isFeasible
     return
 end
-rotorCount = p.derived.rotorCount;
-effectiveness = evtol.control.controlEffectiveness(zeros(3, 1), 0, hover.rotorSpeed_radps(:)', disabledRotors, p);
+rotorCount = parameters.derived.rotorCount;
+effectiveness = evtol.control.controlEffectiveness(zeros(3, 1), 0, hover.rotorSpeed_radps(:)', ...
+    disabledRotors, parameters);
 heldRowsAndYaw = effectiveness(2:5, 1:rotorCount);
-[~, thrustMaximum] = evtol.trim.thrustLimits(zeros(1, rotorCount), p);
+[~, thrustMaximum] = evtol.trim.thrustLimits(zeros(1, rotorCount), parameters);
 lowerIncrement = -hover.thrust_N(:);
 upperIncrement = thrustMaximum(:) - hover.thrust_N(:);
 lowerIncrement(disabledRotors) = 0;
@@ -30,7 +31,8 @@ high = 50;
 for iteration = 1:30
     candidate = (low + high) / 2;
     target = [0; 0; 0; candidate];
-    increment = evtol.control.solveBoundedLeastSquares(stackedMatrix, [target; zeros(rotorCount, 1)], ...
+    increment = evtol.control.solveBoundedLeastSquares(stackedMatrix, ...
+        [target; zeros(rotorCount, 1)], ...
         lowerIncrement, upperIncrement, zeros(rotorCount, 1), 50);
     if norm(heldRowsAndYaw * increment - target) < tolerance
         low = candidate;

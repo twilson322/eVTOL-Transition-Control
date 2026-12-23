@@ -1,14 +1,14 @@
-function rmsError_deg = rollModelFollowingError(log, p, windowStart_s)
-%ROLLMODELFOLLOWINGERROR RMS difference (deg) between the simulated roll response and the response the
-%   attitude loop was designed to give: phiDDot = Kr * (Kq * (phiReference - phi) - phiDot).
-%   Raw tracking error mostly measures the designed lag of the attitude loop, so it barely changes
-%   when the loop rate or delay changes. Deviation from the design model isolates what the inner
-%   loop actually loses to sampling, delay and model error.
+function rmsError_deg = rollModelFollowingError(log, parameters, windowStart_s)
+%ROLLMODELFOLLOWINGERROR RMS difference (deg) between the simulated roll response and the response
+%   the attitude loop was designed to give: phiDDot = Kr * (Kq * (phiReference - phi) - phiDot). Raw
+%   tracking error mostly measures the designed lag of the attitude loop, so it barely changes when
+%   the loop rate or delay changes. Deviation from the design model isolates what the inner loop
+%   actually loses to sampling, delay and model error.
 time = log.time_s;
 reference = log.eulerReference_rad(:, 1);
 measured = log.euler_rad(:, 1);
-attitudeGain = p.derived.attitudeGain_1ps;
-rateGain = p.derived.rateGain_1ps;
+attitudeGain = parameters.derived.attitudeGain_1ps;
+rateGain = parameters.derived.rateGain_1ps;
 
 integrationStep = 1e-3;
 ideal = zeros(size(time));

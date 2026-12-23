@@ -2,9 +2,10 @@ classdef ParameterStudio < handle
     %PARAMETERSTUDIO Window for editing every simulation parameter and flying the mission.
     %   evtol.app.ParameterStudio opens it. Each parameter group gets a tab with an editable table
     %   built from defaultParameters, so a new parameter appears here without touching this file.
-    %   Angles stored in radians (fields ending _rad) are shown and edited in degrees. The loop rates
-    %   and computation delay have their own fields because they are the settings most often swept.
-    %   The trim corridor is recomputed only when a parameter group it depends on has changed.
+    %   Angles stored in radians (fields ending _rad) are shown and edited in degrees. The loop
+    %   rates and computation delay have their own fields because they are the settings most often
+    %   swept. The trim corridor is recomputed only when a parameter group it depends on has
+    %   changed.
 
     properties (Access = private)
         Figure
@@ -22,7 +23,8 @@ classdef ParameterStudio < handle
     end
 
     properties (Constant, Access = private)
-        EditableGroups = {'environment', 'vehicle', 'wing', 'rotors', 'surfaces', 'tilt', 'sensors', ...
+        EditableGroups = {'environment', 'vehicle', 'wing', 'rotors', 'surfaces', 'tilt', ...
+            'sensors', ...
             'control', 'mission', 'failure', 'simulation', 'trim'}
         CorridorGroups = {'vehicle', 'wing', 'rotors', 'surfaces', 'environment', 'trim'}
     end
@@ -38,42 +40,52 @@ classdef ParameterStudio < handle
 
     methods (Access = private)
         function buildWindow(app)
-            app.Figure = uifigure('Name', 'eVTOL Transition Studio', 'Position', [80, 80, 1500, 860]);
+            app.Figure = uifigure('Name', 'eVTOL Transition Studio', 'Position', ...
+                [80, 80, 1500, 860]);
             root = uigridlayout(app.Figure, [1, 2], 'ColumnWidth', {620, '1x'});
 
             left = uigridlayout(root, [3, 1], 'RowHeight', {110, '1x', 40});
             rates = uigridlayout(left, [3, 2], 'ColumnWidth', {'1x', 140});
             uilabel(rates, 'Text', 'Inner loop rate (Hz): INDI, allocation, failure detection');
-            app.InnerRateField = uieditfield(rates, 'numeric', 'Limits', [1, 10000], 'LowerLimitInclusive', 'on');
+            app.InnerRateField = uieditfield(rates, 'numeric', 'Limits', [1, 10000], ...
+                'LowerLimitInclusive', 'on');
             uilabel(rates, 'Text', 'Outer loop rate (Hz): position, velocity, attitude reference');
-            app.OuterRateField = uieditfield(rates, 'numeric', 'Limits', [1, 10000], 'LowerLimitInclusive', 'on');
+            app.OuterRateField = uieditfield(rates, 'numeric', 'Limits', [1, 10000], ...
+                'LowerLimitInclusive', 'on');
             uilabel(rates, 'Text', 'Computation delay (inner-loop samples)');
-            app.DelayField = uieditfield(rates, 'numeric', 'Limits', [0, 100], 'RoundFractionalValues', 'on');
+            app.DelayField = uieditfield(rates, 'numeric', 'Limits', [0, 100], ...
+                'RoundFractionalValues', 'on');
 
             app.TabGroup = uitabgroup(left);
             for group = app.EditableGroups
                 tab = uitab(app.TabGroup, 'Title', group{1});
                 layout = uigridlayout(tab, [1, 1]);
-                app.Tables.(group{1}) = uitable(layout, 'ColumnName', {'Parameter', 'Value', 'Unit'}, ...
+                app.Tables.(group{1}) = uitable(layout, 'ColumnName', ...
+                    {'Parameter', 'Value', 'Unit'}, ...
                     'ColumnEditable', [false, true, false], 'ColumnWidth', {230, '1x', 90});
             end
 
             buttons = uigridlayout(left, [1, 4]);
             uibutton(buttons, 'Text', 'Fly mission', 'ButtonPushedFcn', @(~, ~) app.flyMission());
-            uibutton(buttons, 'Text', 'Reset to defaults', 'ButtonPushedFcn', @(~, ~) app.resetToDefaults());
-            uibutton(buttons, 'Text', 'Save parameters', 'ButtonPushedFcn', @(~, ~) app.saveParameters());
-            uibutton(buttons, 'Text', 'Load parameters', 'ButtonPushedFcn', @(~, ~) app.loadParameters());
+            uibutton(buttons, 'Text', 'Reset to defaults', 'ButtonPushedFcn', ...
+                @(~, ~) app.resetToDefaults());
+            uibutton(buttons, 'Text', 'Save parameters', 'ButtonPushedFcn', ...
+                @(~, ~) app.saveParameters());
+            uibutton(buttons, 'Text', 'Load parameters', 'ButtonPushedFcn', ...
+                @(~, ~) app.loadParameters());
 
             right = uigridlayout(root, [3, 2], 'RowHeight', {'1x', '1x', 60});
-            titles = {'Altitude above reference (m)', 'Airspeed (m/s) and tilt (deg)', 'Pitch and angle of attack (deg)', 'Rotor thrust (N)'};
+            titles = {'Altitude above reference (m)', 'Airspeed (m/s) and tilt (deg)', ...
+                'Pitch and angle of attack (deg)', 'Rotor thrust (N)'};
             app.Axes = gobjects(1, 4);
-            for k = 1:4
-                app.Axes(k) = uiaxes(right);
-                title(app.Axes(k), titles{k});
-                xlabel(app.Axes(k), 'Time (s)');
-                grid(app.Axes(k), 'on');
+            for plotIndex = 1:4
+                app.Axes(plotIndex) = uiaxes(right);
+                title(app.Axes(plotIndex), titles{plotIndex});
+                xlabel(app.Axes(plotIndex), 'Time (s)');
+                grid(app.Axes(plotIndex), 'on');
             end
-            app.StatusLabel = uilabel(right, 'Text', 'Edit parameters, then press Fly mission.', 'WordWrap', 'on');
+            app.StatusLabel = uilabel(right, 'Text', 'Edit parameters, then press Fly mission.', ...
+                'WordWrap', 'on');
             app.StatusLabel.Layout.Column = [1, 2];
         end
 
@@ -84,9 +96,9 @@ classdef ParameterStudio < handle
             for group = app.EditableGroups
                 [names, values] = flattenStruct(p.(group{1}), '');
                 rows = cell(numel(names), 3);
-                for k = 1:numel(names)
-                    [displayValue, unit] = toDisplay(names{k}, values{k});
-                    rows(k, :) = {names{k}, displayValue, unit};
+                for plotIndex = 1:numel(names)
+                    [displayValue, unit] = toDisplay(names{plotIndex}, values{plotIndex});
+                    rows(plotIndex, :) = {names{plotIndex}, displayValue, unit};
                 end
                 app.Tables.(group{1}).Data = rows;
             end
@@ -96,10 +108,11 @@ classdef ParameterStudio < handle
             p = app.Parameters;
             for group = app.EditableGroups
                 rows = app.Tables.(group{1}).Data;
-                for k = 1:size(rows, 1)
-                    name = rows{k, 1};
+                for plotIndex = 1:size(rows, 1)
+                    name = rows{plotIndex, 1};
                     original = getNested(p.(group{1}), name);
-                    p.(group{1}) = setNested(p.(group{1}), name, fromDisplay(name, rows{k, 2}, original));
+                    p.(group{1}) = setNested(p.(group{1}), name, ...
+                        fromDisplay(name, rows{plotIndex, 2}, original));
                 end
             end
             p.control.innerLoopRate_Hz = app.InnerRateField.Value;
@@ -141,17 +154,21 @@ classdef ParameterStudio < handle
             legend(app.Axes(2), {'airspeed (m/s)', 'tilt (deg)'}, 'Location', 'best');
 
             cla(app.Axes(3));
-            plot(app.Axes(3), time, rad2deg(log.euler_rad(:, 2)), time, rad2deg(log.angleOfAttack_rad));
+            plot(app.Axes(3), time, rad2deg(log.euler_rad(:, 2)), time, ...
+                rad2deg(log.angleOfAttack_rad));
             legend(app.Axes(3), {'pitch (deg)', 'angle of attack (deg)'}, 'Location', 'best');
 
             cla(app.Axes(4));
             plot(app.Axes(4), time, log.thrust_N);
             legend(app.Axes(4), compose('rotor %d', 1:size(log.thrust_N, 2)), 'Location', 'best');
 
-            m = result.metrics;
-            app.StatusLabel.Text = sprintf(['Crashed: %d | Max altitude deviation %.2f m | Max horizontal error %.2f m | ', ...
+            metrics = result.metrics;
+            app.StatusLabel.Text = ...
+                sprintf(['Crashed: %d | Max altitude deviation %.2f m | Max horizontal ' ...
+                'error %.2f m | ', ...
                 'Max angle of attack %.1f deg | Final position error %.2f m'], result.crashed, ...
-                m.maximumAltitudeDeviation_m, m.maximumHorizontalError_m, rad2deg(m.maximumAngleOfAttack_rad), m.finalPositionError_m);
+                metrics.maximumAltitudeDeviation_m, metrics.maximumHorizontalError_m, ...
+                    rad2deg(metrics.maximumAngleOfAttack_rad), metrics.finalPositionError_m);
         end
 
         function resetToDefaults(app)
@@ -160,7 +177,8 @@ classdef ParameterStudio < handle
         end
 
         function saveParameters(app)
-            [file, folder] = uiputfile('*.mat', 'Save parameters', fullfile(app.RepositoryRoot, 'parameters.mat'));
+            [file, folder] = uiputfile('*.mat', 'Save parameters', ...
+                fullfile(app.RepositoryRoot, 'parameters.mat'));
             if isequal(file, 0); return; end
             parameters = app.readParameters(); %#ok<NASGU>
             save(fullfile(folder, file), 'parameters');
@@ -176,12 +194,12 @@ classdef ParameterStudio < handle
     end
 end
 
-function [names, values] = flattenStruct(s, prefix)
+function [names, values] = flattenStruct(structure, prefix)
 names = {};
 values = {};
-for field = fieldnames(s)'
+for field = fieldnames(structure)'
     name = [prefix, field{1}];
-    value = s.(field{1});
+    value = structure.(field{1});
     if isstruct(value) && isscalar(value)
         [childNames, childValues] = flattenStruct(value, [name, '.']);
         names = [names, childNames]; %#ok<AGROW>
@@ -193,14 +211,14 @@ for field = fieldnames(s)'
 end
 end
 
-function value = getNested(s, dottedName)
+function value = getNested(structure, dottedName)
 path = strsplit(dottedName, '.');
-value = getfield(s, path{:}); %#ok<GFLD>
+value = getfield(structure, path{:}); %#ok<GFLD>
 end
 
-function s = setNested(s, dottedName, value)
+function structure = setNested(structure, dottedName, value)
 path = strsplit(dottedName, '.');
-s = setfield(s, path{:}, value); %#ok<SFLD>
+structure = setfield(structure, path{:}, value); %#ok<SFLD>
 end
 
 function [text, unit] = toDisplay(name, value)
@@ -237,9 +255,9 @@ text = regexprep(text, '\<true\>', '1');
 text = regexprep(text, '\<false\>', '0');
 rows = strsplit(text, ';');
 matrix = [];
-for k = 1:numel(rows)
-    row = sscanf(strrep(rows{k}, ',', ' '), '%f')';
-    if k > 1 && numel(row) ~= size(matrix, 2)
+for rowIndex = 1:numel(rows)
+    row = sscanf(strrep(rows{rowIndex}, ',', ' '), '%f')';
+    if rowIndex > 1 && numel(row) ~= size(matrix, 2)
         error('evtol:badMatrix', 'Rows of "%s" have different lengths.', text);
     end
     matrix = [matrix; row]; %#ok<AGROW>
@@ -247,10 +265,14 @@ end
 end
 
 function unit = unitFromName(name)
-suffixes = {'kg', 'm', 'm2', 'mps', 'mps2', 'kgm2', 'kgpm3', 'rad', 'radps', 's', 'Hz', 'Pa', 'N', ...
-    'Npradps2', 'Nprad', 'samples', 'pmps', '1ps', '1ps2', '1ps3', 'meterSeconds', 'radpspsqrtHz', 'mps2psqrtHz', 'deg'};
-labels = {'kg', 'm', 'm^2', 'm/s', 'm/s^2', 'kg m^2', 'kg/m^3', 'deg', 'rad/s', 's', 'Hz', 'Pa', 'N', ...
-    'N/(rad/s)^2', 'N s/rad', 'samples', '1/(m/s)', '1/s', '1/s^2', '1/s^3', 'm s', 'rad/s/sqrt(Hz)', 'm/s^2/sqrt(Hz)', 'deg'};
+suffixes = {'kg', 'm', 'm2', 'mps', 'mps2', 'kgm2', 'kgpm3', 'rad', 'radps', 's', 'Hz', 'Pa', ...
+    'N', ...
+    'Npradps2', 'Nprad', 'samples', 'pmps', '1ps', '1ps2', '1ps3', 'meterSeconds', ...
+        'radpspsqrtHz', 'mps2psqrtHz', 'deg'};
+labels = {'kg', 'm', 'm^2', 'm/s', 'm/s^2', 'kg m^2', 'kg/m^3', 'deg', 'rad/s', 's', 'Hz', 'Pa', ...
+    'N', ...
+    'N/(rad/s)^2', 'N s/rad', 'samples', '1/(m/s)', '1/s', '1/s^2', '1/s^3', 'm s', ...
+        'rad/s/sqrt(Hz)', 'm/s^2/sqrt(Hz)', 'deg'};
 unitBySuffix = containers.Map(suffixes, labels);
 tokens = regexp(name, '_([A-Za-z0-9]+)$', 'tokens', 'once');
 if ~isempty(tokens) && isKey(unitBySuffix, tokens{1})

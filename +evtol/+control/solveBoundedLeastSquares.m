@@ -1,4 +1,5 @@
-function [solution, iterationCount, converged] = solveBoundedLeastSquares(matrix, target, lower, upper, initialGuess, maxIterations)
+function [solution, iterationCount, converged] = solveBoundedLeastSquares(matrix, target, lower, ...
+    upper, initialGuess, maxIterations)
 %SOLVEBOUNDEDLEASTSQUARES Minimizes ||matrix*x - target||^2 subject to lower <= x <= upper.
 %   Primal active-set method (Nocedal and Wright, Algorithm 16.3, specialized to box bounds).
 %   matrix must have full column rank on any free subset, which the allocation guarantees by
@@ -51,7 +52,8 @@ for iterationCount = 1:maxIterations
         stepFraction = ones(size(step));
         movingDown = step < 0;
         movingUp = step > 0;
-        stepFraction(movingDown) = (freeLower(movingDown) - currentFree(movingDown)) ./ step(movingDown);
+        stepFraction(movingDown) = (freeLower(movingDown) - currentFree(movingDown)) ./ ...
+            step(movingDown);
         stepFraction(movingUp) = (freeUpper(movingUp) - currentFree(movingUp)) ./ step(movingUp);
         [blockingFraction, blockingPosition] = min(stepFraction);
         blockingFraction = max(0, min(1, blockingFraction));

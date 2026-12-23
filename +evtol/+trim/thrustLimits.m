@@ -1,5 +1,7 @@
-function [thrustMinimum, thrustMaximum] = thrustLimits(axialAirspeed, p)
+function [thrustMinimum, thrustMaximum] = thrustLimits(axialAirspeed, parameters)
 %THRUSTLIMITS Achievable thrust range per rotor at the current axial airflow.
-thrustMinimum = evtol.model.rotorThrust(p.rotors.speedMinimum_radps, axialAirspeed, p);
-thrustMaximum = evtol.model.rotorThrust(p.rotors.speedMaximum_radps, axialAirspeed, p);
+thrustMinimum = evtol.model.rotorThrust(parameters.rotors.speedMinimum_radps, axialAirspeed, ...
+    parameters);
+thrustMaximum = evtol.model.rotorThrust(parameters.rotors.speedMaximum_radps, axialAirspeed, ...
+    parameters);
 end

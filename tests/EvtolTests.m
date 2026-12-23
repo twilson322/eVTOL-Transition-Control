@@ -13,7 +13,8 @@ classdef EvtolTests < matlab.unittest.TestCase
             testFolder = fileparts(mfilename('fullpath'));
             repositoryRoot = fileparts(testFolder);
             testCase.applyFixture(matlab.unittest.fixtures.PathFixture(repositoryRoot));
-            testCase.applyFixture(matlab.unittest.fixtures.PathFixture(fullfile(repositoryRoot, 'scripts')));
+            testCase.applyFixture(matlab.unittest.fixtures.PathFixture(fullfile(repositoryRoot, ...
+                'scripts')));
             testCase.applyFixture(matlab.unittest.fixtures.PathFixture(testFolder));
         end
     end

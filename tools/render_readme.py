@@ -2,6 +2,7 @@
 
 Run after tools/export_web_data.py:  python3 tools/render_readme.py <site data folder> <site url>
 """
+
 import json
 import re
 import sys
@@ -16,7 +17,9 @@ def main(data_folder, site_url):
     monte_carlo = studies["monteCarlo"]
     robustness = {(row[0], row[1]): row for row in studies["robustness"]["summary"]}
     failure_rows = studies["failureMap"]["rows"]
-    loaded = [row[5] for row in failure_rows if row[5] is not None and row[5] <= LOADED_DETECTION_BOUND_S]
+    loaded = [
+        row[5] for row in failure_rows if row[5] is not None and row[5] <= LOADED_DETECTION_BOUND_S
+    ]
     latent = [row for row in failure_rows if row[5] is None or row[5] > LOADED_DETECTION_BOUND_S]
     worst = max(monte_carlo["cases"], key=lambda case: case["altitudeLoss"])
 
