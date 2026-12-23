@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Project Card</title>
+<link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,200..900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1920px;height:1080px;background:#F1F4F2;color:#0E2930;font:20px/1.45 "Mona Sans",Arial,sans-serif;-webkit-font-smoothing:antialiased;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
+header{background:#0F6E78;color:#fff;padding:34px 64px 30px}
+h1{font:760 50px/1.04 "Mona Sans",sans-serif;font-stretch:108%;white-space:nowrap}
+header p{margin-top:12px;font-size:23px;font-weight:500;color:#D9ECE9}
+main{display:grid;grid-template-columns:620px 1fr 600px;gap:44px;padding:26px 64px 16px;min-height:0}
+h2{font:700 27px/1.1 "Mona Sans",sans-serif;font-stretch:114%;margin:0 0 6px}
+.block{margin-bottom:16px}
+.vehicle{width:100%;height:360px;object-fit:cover;object-position:center;background:#E3ECE8}
+.caption{font-size:17px;color:#4A5F65;margin-top:6px}
+.airframe{width:100%;height:300px;object-fit:contain;margin-top:12px;background:#fff}
+.figures{display:grid;grid-template-columns:1fr 1fr;gap:18px 28px;margin-bottom:18px}
+.figures b{display:block;font:700 40px/1.05 "Mona Sans",sans-serif;font-stretch:114%;letter-spacing:0}
+.figures span{display:block;font-size:17px;color:#4A5F65;line-height:1.3;margin-top:6px}
+.chart{width:100%;max-height:430px;object-fit:contain;background:#fff}
+.skills{font-size:19px;color:#4A5F65}
+footer{display:flex;gap:48px;align-items:center;padding:16px 64px 22px;border-top:2px solid #0E2930;font-size:20px}
+footer b{font:720 24px "Mona Sans",sans-serif;font-stretch:122%;margin-right:auto}
+.accent{color:#0F6E78}
+</style>
+</head>
+<body>
+<header>
+  <h1>Fault-Tolerant Flight Control for a Tiltrotor eVTOL</h1>
+  <p>Personal project, December 2026. Written in MATLAB, with every result produced by running the code.</p>
+</header>
+<main>
+  <section>
+    <img class="vehicle" src="vehicle.png" alt="3D model of the simulated tiltrotor in front of a striped sun">
+    <p class="caption">The simulated 25 kg tiltrotor. Four lift rotors hold it up in a hover and two tilting rotors push it in cruise. Drawn from the simulation's own geometry.</p>
+    <img class="airframe" src="airframe.png" alt="Top view of the aircraft with rotor positions and spin directions">
+  </section>
+  <section>
+    <div class="block"><h2>Goal</h2><p>Fly a tiltrotor from hover to cruise on the wing and back with one controller, and keep it flying if any one of its six rotors stops at any point.</p></div>
+    <div class="block"><h2>What I Built</h2><p>A 6-DOF simulation of the aircraft, rotors, wing, motors and sensors. An INDI controller that runs 500 times per second and splits each command across 6 rotors and 3 control surfaces within their limits. Failure detection from rotor speed, a plan that slows the aircraft to a hover, and a rotor layout redesigned from a fault-tolerance study.</p></div>
+    <div class="block"><h2>Results</h2><p>Single-rotor failures that still allow a steady hover went from 2 of 6 to <b class="accent">6 of 6</b>. <b>{{MC_SUCCESS}} of {{MC_COUNT}}</b> random failure cases recovered with errors in mass, inertia, aerodynamics and wind. With a deliberately wrong model, INDI held a <b>{{INDI_PITCH}}°</b> pitch error where a standard controller drifted {{NDI_PITCH}}°.</p></div>
+    <div class="block"><h2>Skills Shown</h2><p class="skills">Nonlinear flight control (INDI), control allocation, fault detection, trim analysis, 6-DOF flight dynamics, frequency-response testing, Monte Carlo testing, automated testing</p></div>
+  </section>
+  <section>
+    <div class="figures">
+      <div><b>{{NOMINAL_ALT}} m</b><span>largest height error over a full flight, hover to 26 m/s and back</span></div>
+      <div><b>{{DETECT_MAX}} s</b><span>longest time to detect a stopped rotor that was producing thrust</span></div>
+      <div><b>{{YAW_AUTHORITY}} rad/s²</b><span>yaw authority in a hover after the redesign, up from 0.58</span></div>
+      <div><b>{{BANDWIDTH}} rad/s</b><span>roll bandwidth, with {{PHASE_DELAY}} ms phase delay</span></div>
+    </div>
+    <h2>Height Lost after a Random Rotor Failure, {{MC_COUNT}} Cases</h2>
+    <img class="chart" src="montecarlo.png" alt="Height lost against airspeed when the rotor stopped, by rotor type">
+  </section>
+</main>
+<footer>
+  <b>Tristan Wilson</b>
+  <span>tristanlw001@gmail.com</span>
+  <span>linkedin.com/in/twilson01</span>
+  <span>github.com/twilson322</span>
+</footer>
+</body>
+</html>
